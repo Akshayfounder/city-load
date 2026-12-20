@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City Load - what one roof can carry</title>
+<style>
+  :root{--bg:#0e1116;--panel:#161b22;--line:#242c37;--ink:#e6edf3;--dim:#8b98a9;--acc:#6ee7a8;--blue:#2f81f7;--amber:#ffb454}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{padding:22px 24px 10px;border-bottom:1px solid var(--line)}
+  h1{margin:0;font-size:19px}
+  .sub{color:var(--dim);font-size:13px;margin-top:4px}
+  main{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px 24px 30px;align-items:start}
+  @media (max-width:1000px){main{grid-template-columns:1fr}}
+  section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:0 0 12px}
+  label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+  input{width:100%;background:#0d1117;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:7px 9px;font:inherit}
+  .row{display:flex;gap:10px}.row>div{flex:1}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{background:#0d1117;border:1px solid var(--line);border-radius:8px;padding:12px}
+  .k{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim)}
+  .v{font-size:24px;font-weight:600;letter-spacing:-0.02em;margin-top:4px}
+  .u{font-size:12px;color:var(--dim);font-weight:400}
+  .note{font-size:12px;color:var(--dim);margin-top:6px}
+  .bar{height:10px;background:#0d1117;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:8px}
+  .fill{height:100%;background:var(--blue)}
+  .fill.over{background:var(--amber)}
+  .drill{margin-top:14px}
+  .q{font-size:14px}
+  .btns{display:flex;gap:8px;margin-top:10px}
+  .btns button{flex:1;padding:8px;border-radius:6px;border:1px solid var(--line);background:#0d1117;color:var(--ink);cursor:pointer;font:inherit}
+  .ok{border-color:#22543a;color:var(--acc)}
+  .no{border-color:#5a2a2a;color:#ff7b72}
+  footer{padding:0 24px 30px;color:var(--dim);font-size:12px;max-width:900px}
+</style>
+</head>
+<body>
+<header>
+  <h1>City Load</h1>
+  <div class="sub">What one roof can carry: rainwater it can harvest, power it can make, carbon it can avoid, and the people that serves. Indicative teaching numbers, not a design.</div>
+</header>
+<main>
+  <section>
+    <h2>The building</h2>
+    <div class="row">
+      <div><label>Roof area (m²)</label><input id="area" type="number" value="400" min="10" step="10"></div>
+      <div><label>People</label><input id="people" type="number" value="40" min="1" step="1"></div>
+    </div>
+    <div class="row">
+      <div><label>Rainfall (mm/yr)</label><input id="rain" type="number" value="1000" min="0" step="50"></div>
+      <div><label>Runoff coefficient</label><input id="runoff" type="number" value="0.8" min="0.1" max="1" step="0.05"></div>
+    </div>
+    <div class="row">
+      <div><label>Sun (kWh/m²/yr)</label><input id="sun" type="number" value="1800" min="200" step="50"></div>
+      <div><label>Panel efficiency (%)</label><input id="eff" type="number" value="20" min="5" max="30" step="1"></div>
+    </div>
+    <div class="row">
+      <div><label>Performance ratio</label><input id="pr" type="number" value="0.8" min="0.5" max="1" step="0.05"></div>
+      <div><label>Grid carbon (kg/kWh)</label><input id="grid" type="number" value="0.71" min="0" step="0.01"></div>
+    </div>
+    <div class="note">Defaults are a mid-size block in a monsoon city. Change one number at a time and watch which card moves.</div>
+  </section>
+  <section>
+    <h2>What the roof does in a year</h2>
+    <div class="cards">
+      <div class="card"><div class="k">Rain harvested</div><div class="v" id="harvest">–</div><div class="note" id="harvestNote"></div></div>
+      <div class="card"><div class="k">Solar generated</div><div class="v" id="solar">–</div><div class="note" id="solarNote"></div></div>
+      <div class="card"><div class="k">Carbon avoided</div><div class="v" id="carbon">–</div><div class="note">solar × grid factor</div></div>
+      <div class="card"><div class="k">Water per person</div><div class="v" id="perPerson">–</div><div class="note">at 135 litres a day each</div></div>
+    </div>
+    <div style="margin-top:14px">
+      <div class="k">Harvest against demand</div>
+      <div class="bar"><div class="fill" id="bar" style="width:0%"></div></div>
+      <div class="note" id="barNote"></div>
+    </div>
+    <div class="drill">
+      <h2 style="margin-top:16px">Drill</h2>
+      <div class="q" id="q">…</div>
+      <div class="btns"><button class="ok" id="got">Got it</button><button class="no" id="miss">Missed</button></div>
+      <div class="note" id="score">0 right, 0 missed</div>
+    </div>
+  </section>
+</main>
+<footer>
+  Harvest = roof area × rainfall × runoff coefficient. Solar = roof area × sun × efficiency × performance ratio. Both are indicative annual figures: they ignore storage, seasonality, shading, soiling, downtime and pipe losses, and a real scheme needs a survey, a monsoon-by-monsoon water balance and an electrical design. Water demand uses the 135 litres per person per day planning figure.
+  <br>One HTML file, no dependencies, nothing leaves the page.
+</footer>
+<script>
+const el=id=>document.getElementById(id);
+const num=id=>Number(el(id).value)||0;
+let score={right:0,missed:0};
+function calc(){
+  const area=num("area"), rain=num("rain"), runoff=num("runoff");
+  const sun=num("sun"), eff=num("eff")/100, pr=num("pr");
+  const people=Math.max(1,num("people")), grid=num("grid");
+  const harvestL = area*rain*runoff;
+  const solarKwh = area*sun*eff*pr;
+  return {area,rain,runoff,sun,eff,pr,people,grid,harvestL,solarKwh,carbon:solarKwh*grid,demandL:people*135*365};
+}
+function fmt(n,d=0){return n.toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});}
+function render(){
+  const c=calc();
+  el("harvest").innerHTML=fmt(c.harvestL/1000)+' <span class="u">m³/yr</span>';
+  el("harvestNote").textContent=fmt(c.harvestL)+" litres a year";
+  el("solar").innerHTML=fmt(c.solarKwh)+' <span class="u">kWh/yr</span>';
+  el("solarNote").textContent=fmt(c.solarKwh/c.area,1)+" kWh per m² of roof";
+  el("carbon").innerHTML=fmt(c.carbon)+' <span class="u">kg CO2e/yr</span>';
+  const perPersonPerDay=(c.harvestL/365)/c.people;
+  el("perPerson").innerHTML=fmt(perPersonPerDay,1)+' <span class="u">L/day</span>';
+  const pct=Math.min(100,100*c.harvestL/c.demandL);
+  const bar=el("bar"); bar.style.width=pct+"%"; bar.className="fill"+(c.harvestL>c.demandL?" over":"");
+  el("barNote").textContent=pct>=100
+    ? `The roof covers ${fmt(pct)}% of the building's water demand, more than it needs.`
+    : `The roof covers ${fmt(pct)}% of the building's water demand, so ${fmt(100-pct)}% still comes from elsewhere.`;
+}
+function question(){
+  const c=calc();
+  const kinds=[
+    {q:"If the runoff coefficient drops because the roof is gritty and leaks, does the harvest go up or down?",a:"Down: the coefficient multiplies the harvest directly."},
+    {q:"What harvest does this roof give in a year, in cubic metres?",a:fmt(c.harvestL/1000)},
+    {q:"What does the array make in a year, in kWh?",a:fmt(c.solarKwh)},
+    {q:"Which adds more carbon saving here: ten points of panel efficiency, or ten points of performance ratio?",a:(c.eff*0.1>=c.pr*0.1)?"Efficiency, at these numbers.":"Performance ratio, at these numbers."},
+    {q:"How many litres a day does each person get from the roof here?",a:fmt((c.harvestL/365)/c.people,1)},
+    {q:"A roof twice as big in the same city, same people: does water per person double?",a:"Yes, both harvest and solar scale with roof area."}
+  ];
+  return kinds[Math.floor(Math.random()*kinds.length)];
+}
+let current;
+function show(){current=question();el("q").textContent=current.q;el("got").textContent="Got it";el("miss").textContent="Missed";el("got").onclick=()=>reveal(true);el("miss").onclick=()=>reveal(false);}
+function reveal(hit){
+  el("q").innerHTML=current.q+`<div style="margin-top:8px">Answer: <strong>${current.a}</strong></div>`;
+  hit?score.right++:score.missed++;
+  el("score").textContent=`${score.right} right, ${score.missed} missed`;
+  el("got").textContent="Next";el("miss").textContent="Next";
+  el("got").onclick=show;el("miss").onclick=show;
+}
+["area","people","rain","runoff","sun","eff","pr","grid"].forEach(id=>el(id).oninput=render);
+render();show();
+</script>
+</body>
+</html>
